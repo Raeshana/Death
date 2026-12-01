@@ -29,12 +29,16 @@
 
 #include "HallwayMode.hpp"
 #include "SoundManager.hpp"
-#include "patient.hpp"
+#include "PatientInfo.hpp"
+#include "DialogueMode.hpp"
 
 
 #ifdef _WIN32
 extern "C" { uint32_t GetACP(); }
 #endif
+
+std::vector<Patient> patient_list;
+
 int main(int argc, char **argv) {
 #ifdef _WIN32
 	{ //when compiled on windows, check that code page is forced to utf-8 (makes file loading/saving work right):
@@ -127,14 +131,19 @@ int main(int argc, char **argv) {
 
 
 	// ------------------- create patients ----------------------
-	PatientList patientList("abigail", "sherry", "keith", "david", "twins");
-	for (int i = 0; i < 5; i++){
-		std::cout << "Patient " << i << ": " + (patientList.patients.at(i).name) << std::endl;
-	}
+	patient_list.emplace_back("abigail", 0);
+	patient_list.emplace_back("sherry", 1);
+	patient_list.emplace_back("david", 2);
+	patient_list.emplace_back("keith", 3);
+	patient_list.emplace_back("twins", 4);
+	// for (int i = 0; i < 5; i++){
+	// 	std::cout << "Patient " << i << ": " + (patient_list.at(i).name) << std::endl;
+	// }
 
 	//------------ create game mode + make current --------------
-	std::shared_ptr< HallwayMode > hallway = std::make_shared< HallwayMode >(patientList);
-	std::shared_ptr< PlayMode > tutorial_room = std::make_shared< PlayMode >(0);
+	std::shared_ptr< HallwayMode > hallway = std::make_shared< HallwayMode >();
+	std::shared_ptr< DialogueMode > tut_dialogue =  std::make_shared< DialogueMode >("final_script.bin");
+	std::shared_ptr< PlayMode > tutorial_room = std::make_shared< PlayMode >(0, "Henry", tut_dialogue);
 	tutorial_room->return_to = hallway;
 	Mode::set_current(tutorial_room);
 	//------------ main loop ------------

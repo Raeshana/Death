@@ -28,8 +28,6 @@
 #include <map>
 #include <memory>
 
-#include "patient.hpp"
-
 // #define FONT_SIZE 36
 // #define MARGIN (FONT_SIZE * 0.5)
 #include <string>
@@ -37,7 +35,7 @@
 struct SoulCaptureMode;
 
 struct PlayMode : Mode {
-	PlayMode();
+	PlayMode(int room_number, std::string name, std::shared_ptr<DialogueMode> dialogue);
 	virtual ~PlayMode();
 
 	virtual bool handle_event(SDL_Event const &, glm::uvec2 const &window_size) override;
@@ -113,18 +111,12 @@ struct PlayMode : Mode {
 	};
 	std::vector<Prop> props;
 	Sprites::Texture texture_for(Prop const &prop);
-	bool soul_taking = false;
-
-    bool diary_read = false;         
-	bool soul_taken = false;
-	std::shared_ptr< DialogueMode > active_dialogue;
+	
 	std::shared_ptr< SoulCaptureMode > active_minigame;
 	void start_minigame();
 
 	void reset_buttons();
 
-	PlayMode(int room_number);
-	int room_number = 1;
 	std::shared_ptr< Mode > return_to;
 
 	float fade_out = 0.0f;
@@ -135,6 +127,7 @@ struct PlayMode : Mode {
 
 	void draw_window();
 
+	// --------- tutorial ----------- 
 	enum TutorialStep {
 		TUT_OFF,
 		TUT_INTRO,
@@ -180,10 +173,20 @@ struct PlayMode : Mode {
 	};
 	std::vector< HintLine > hint_lines;
 	void draw_hint_text(glm::uvec2 const &drawable_size);
+	
 	//----- text stuff -----
 	TextProcessor hint_processor;
 	std::string dialogue_line;
 	std::string hint_line;
 
+	// flags
 	bool talked_patient = false;
+	bool soul_taking = false;
+    bool diary_read = false;         
+	bool soul_taken = false;
+
+	// patient info from struct
+	std::string patient_name;
+	std::shared_ptr<DialogueMode> patient_dialogue;
+	int room_number;
 };

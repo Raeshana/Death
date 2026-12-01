@@ -54,7 +54,7 @@ VAR battle_difficulty = 3
     
 // ~ speaker = "Someone"
 // Congraulations on your first capture.
-// Hopefully it wasn't that difficuly for you.
+// Hopefully it wasn't that difficult for you.
 // I think that you'll do just fine out there.
 // Good luck.
 

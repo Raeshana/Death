@@ -1,5 +1,4 @@
 #include "HallwayMode.hpp"
-#include "PlayMode.hpp"
 
 #include "data_path.hpp"
 
@@ -62,7 +61,11 @@ static bool is_door_char(char c) {
 	return false;
 }
 
-HallwayMode::HallwayMode(PatientList patientList) {
+HallwayMode::HallwayMode() {
+	for (int i = 0; i < 5; i++){
+		std::cout << "Patient " << i << ": " + (patient_list[i].name) << std::endl;
+	}
+
 	hallway.resize(MapHeight);
 	for (int row = 0; row < MapHeight; row++) {
 		if (std::strlen(HALLWAY_MAP[row]) != MapWidth) {
@@ -194,16 +197,10 @@ void HallwayMode::reset_buttons() {
 }
 
 void HallwayMode::enter_door(int number) {
-	int index = number - 1;
-
-	if (!rooms[index]) {
-		std::shared_ptr< PlayMode > room = std::make_shared< PlayMode >(number);
-		room->return_to = shared_from_this();
-		rooms[index] = room;
-	}
+	patient_list[number].room->return_to = shared_from_this();	
 
 	reset_buttons();
-	start_leaving(rooms[index]);
+	start_leaving(patient_list[number].room);
 }
 
 void HallwayMode::update(float elapsed) {

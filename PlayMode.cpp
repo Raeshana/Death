@@ -273,7 +273,8 @@ static const char **ROOM_MAPS[6] = {
 	ROOM_MAP_5,
 };
 
-PlayMode::PlayMode(int room_number_) : room_number(room_number_) {
+PlayMode::PlayMode(int room_number_, std::string name_, std::shared_ptr<DialogueMode> dialogue_) :
+		 room_number(room_number_), patient_name(name_), patient_dialogue(dialogue_) {
 	if (room_number < 0 || room_number > 5) {
 		throw std::runtime_error("No map for room " + std::to_string(room_number));
 	}
@@ -634,9 +635,6 @@ bool PlayMode::can_move_to(glm::vec2 pos) {
 	return true;
 }
 
-//moving the patients out here bc theres no need to define it multiple times.
-static const char *patients[5] = { "abigail", "sherry", "keith", "david", "twins" };
-
 //interaction when E is pressed
 void PlayMode::on_interact(Interactable const &thing) {
 	if (thing.name == "patient") {
@@ -663,23 +661,25 @@ void PlayMode::on_interact(Interactable const &thing) {
 		//block diary reading after minigame start.
 		talked_patient = true;
 
-		std::string patient = patients[room_number - 1];
+		std::string patient = patient_name;
 
 		std::shared_ptr< InkStory > story = InkStory::get("final_script.bin");
-		if (patient != "henry") { 
-			for (const char *other : patients) {
-				story->set_var< bool >(("start_" + std::string(other)).c_str(), patient == other);
-			}
-		}
+		// if (patient != "henry") { 
+		// 	for (const char *other : patients) {
+		// 		story->set_var< bool >(("start_" + std::string(other)).c_str(), patient == other);
+		// 	}
+		// }
+		story->set_var< bool >(("start_" + patient).c_str(), true);
 		if (diary_read) {
 			story->set_var< bool >(("diary_" + patient).c_str(), true);
 		}
 
-		std::shared_ptr< DialogueMode > dialogue = std::make_shared< DialogueMode >("final_script.bin");
-		dialogue->return_to = shared_from_this();
+		// std::shared_ptr< DialogueMode > dialogue = std::make_shared< DialogueMode >("final_script.bin");
+
+		patient_dialogue->return_to = shared_from_this();
 		// the dialogue starts the battle itself when it reads "# battle"; we just hear about the capture
 		std::weak_ptr<Mode> weak_room = shared_from_this();
-		dialogue->on_capture = [weak_room]() {
+		patient_dialogue->on_capture = [weak_room]() {
 			auto room = std::static_pointer_cast< PlayMode >(weak_room.lock());
 			if (room) room->soul_taken = true;
 		};
@@ -699,10 +699,10 @@ void PlayMode::on_interact(Interactable const &thing) {
 		// 	}
 		// };
 
-		active_dialogue = dialogue;
+		// active_dialogue = patient_dialogue;
 
 		reset_buttons();
-		Mode::set_current(dialogue);
+		Mode::set_current(patient_dialogue);
 	} else if (thing.name == "diary") {
 		bool first_read = !diary_read;
 		diary_read = true;
@@ -717,20 +717,20 @@ void PlayMode::on_interact(Interactable const &thing) {
 		if (room_number == 0 || !first_read || talked_patient) {
 			return;
 		}
-		std::string patient = patients[room_number - 1];
+		std::string patient = patient_name;
 
 		std::shared_ptr<InkStory> story = InkStory::get("final_script.bin");
-		for (const char *other : patients) {
-			story->set_var<bool >(("start_" + std::string(other)).c_str(), patient == other);
-		}
+		// for (const char *other : patients) {
+		// 	story->set_var<bool >(("start_" + std::string(other)).c_str(), patient == other);
+		// }
+		story->set_var<bool >(("start_" + patient).c_str(), true);
 		story->set_var<bool>(("diary_" + patient).c_str(), true);
 
-		std::shared_ptr<DialogueMode> dialogue = std::make_shared<DialogueMode >("final_script.bin");
-		dialogue->return_to = shared_from_this();
-		active_dialogue = dialogue;
+		// std::shared_ptr<DialogueMode> dialogue = std::make_shared<DialogueMode >("final_script.bin");
+		patient_dialogue->return_to = shared_from_this();
 
 		reset_buttons();
-		Mode::set_current(dialogue);
+		Mode::set_current(patient_dialogue);
 	} else if (thing.name == "father") {
 		std::cout << "You talked to the father. (TODO: tell story)" << std::endl;
 	} else if (thing.name == "nurse") {
@@ -740,10 +740,14 @@ void PlayMode::on_interact(Interactable const &thing) {
 			return;
 		}
 		//lets just block people in until they do it
-		if (InkStory::get("final_script.bin")->battle_yet_to_start){
-			std::cout<<"The soul has not been captured yet. You can't leave."<<std::endl;
-			return;
-		}
+		// if (InkStory::get("final_script.bin")->battle_yet_to_start){
+		// 	std::cout<<"The soul has not been captured yet. You can't leave."<<std::endl;
+		// 	return;
+		// }
+
+		// make sure this is set to false so inky file flow works
+		std::shared_ptr< InkStory > story = InkStory::get("final_script.bin");
+		story->set_var<bool >(("start_" + patient_name).c_str(), false);
 		start_leaving(return_to);
 	}
 }
@@ -772,13 +776,13 @@ static int room_floor_distance_below(std::vector< std::string > const &room, int
 }
 
 void PlayMode::update(float elapsed) {
-	if (active_dialogue && Mode::current.get() == this) {
-		active_dialogue.reset();
-		// if (battle || tutorial_step == TUT_FIRST_TRY || tutorial_step == TUT_SECOND_TRY) {
-		// 	start_minigame();
-		// 	return;
-		// }
-	}
+	// if (active_dialogue && Mode::current.get() == this) {
+	// 	active_dialogue.reset();
+	// 	// if (battle || tutorial_step == TUT_FIRST_TRY || tutorial_step == TUT_SECOND_TRY) {
+	// 	// 	start_minigame();
+	// 	// 	return;
+	// 	// }
+	// }
 	if (active_minigame && Mode::current.get() == this && !leaving_to) {
 		if (active_minigame->captured) {
 			soul_taken = true;
