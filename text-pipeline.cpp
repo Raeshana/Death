@@ -43,7 +43,9 @@ TextProcessor::TextProcessor(){
 
     // https://www.1001fonts.com/lower-pixel-font.html
     // credit to IrbaCreative
-	const char *fontfile = "dist/LowresPixel-Regular.otf";
+	//data_path finds the font next to the executable, so the game also starts from a double click
+	std::string font_path = data_path("LowresPixel-Regular.otf");
+	const char *fontfile = font_path.c_str();
     FT_Error error = FT_New_Face(ft_library, fontfile, 0, &ft_face);
     
     if (error) {
