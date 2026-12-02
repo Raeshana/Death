@@ -863,6 +863,8 @@ void PlayMode::update(float elapsed) {
 			std::shared_ptr< Mode > next = leaving_to;
 			leaving_to.reset();
 			fade_out = 0.0f;
+			//a key pressed during the fade is released in the next mode, so it would stay held here
+			reset_buttons();
 			Mode::set_current(next);
 		}
 		return;
