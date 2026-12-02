@@ -29,9 +29,9 @@ static void draw_floor_shadow(Sprites &sprites, float center_x, float floor_y, f
 //room maps
 static const char *ROOM_MAP_0[MapHeight] = {
 	"################################",
-	"################################",
-	"################################",
-	"#..............................#",
+	"###==###########################",
+	"###==###########################",
+	"#..X...........................#",
 	"#..............................#",
 	"#...........IIBBBBCC...........#",
 	"#...........IIBBBBCC...........#",
@@ -56,8 +56,8 @@ static const char *ROOM_MAP_0[MapHeight] = {
 	"#..............................#",
 	"#..............................#",
 	"#..............................#",
-	"#..............X...............#",
-	"###############==###############",
+	"#..............................#",
+	"################################",
 };
 
 static const char *ROOM_MAP_1[MapHeight] = {
@@ -260,7 +260,7 @@ static const std::string EXPLAIN_LINES[ExplainPageCount][2] = {
 static const int FinishPageCount = 2;
 static const std::string FINISH_LINES[FinishPageCount][2] = {
 	{"Your first soul. Well done.", "The rest of the ward is waiting."},
-	{"Leave through the door at the bottom", "when you are ready."},
+	{"Leave through the door at the top", "when you are ready."},
 };
 
 //all rooms
@@ -307,7 +307,7 @@ PlayMode::PlayMode(int room_number_) : room_number(room_number_) {
 				Interactable diary;
 				diary.name = "diary";
 				diary.pos = glm::vec2(x * TileSize + 4.0f, y * TileSize + 4.0f);
-				diary.radius = 10.0f;
+				diary.radius = 16.0f; //10 meant standing right under the desk
 				interactables.push_back(diary);
 				diary_pos = diary.pos;
 			} else if (c == 'F') {
@@ -363,6 +363,7 @@ PlayMode::PlayMode(int room_number_) : room_number(room_number_) {
 
 	if (room_number == 5) {
 		twin_tex = sprites.load(data_path("patient5b.png"));
+		twin_dead_tex = sprites.load(data_path("patient5b_dead.png"));
 	}
 
 	//build props
@@ -432,6 +433,9 @@ Sprites::Texture PlayMode::texture_for(Prop const &prop) {
 	if (soul_taken) {
 		if (prop.kind == 'B') {
 			return patient_dead_tex;
+		}
+		if (prop.kind == 'b') {
+			return twin_dead_tex;
 		}
 		if (prop.kind == 'C') {
 			return cardiogram_dead_tex;
@@ -520,6 +524,9 @@ void PlayMode::finish_pages() {
 //oneline hints
 std::string PlayMode::tutorial_hint() {
 
+	if (note_time > 0.0f) {
+		return note;
+	}
 	if (tutorial_step == TUT_MOVE) {
 		return "Use W A S D to move.";
 	}
@@ -606,7 +613,7 @@ bool PlayMode::tile_is_solid(int tx, int ty) {
 		return true;
 	}
 	char c = room[ty][tx];
-	if (c == '#' || c == 'B' || c == 'T' || c == '=' || c == '|' || c == 'C' || c == 'I' || c == 'M' || c == 'W') {
+	if (c == '#' || c == 'B' || c == 'b' || c == 'T' || c == '=' || c == '|' || c == 'C' || c == 'I' || c == 'M' || c == 'W') {
 		return true;
 	}
 	return false;
@@ -637,13 +644,23 @@ bool PlayMode::can_move_to(glm::vec2 pos) {
 //moving the patients out here bc theres no need to define it multiple times.
 static const char *patients[5] = { "abigail", "sherry", "keith", "david", "twins" };
 
+bool PlayMode::patient_done() {
+	if (soul_taken) return true;
+	if (room_number == 0) return false;
+	//a patient who is let go (e.g. keith's "I can't reap you") still gets complete_<name>,
+	//but no battle. A retreated battle also sets it, so check that nothing is pending:
+	std::shared_ptr< InkStory > story = InkStory::get("final_script.bin");
+	auto complete = story->get_var< bool >(("complete_" + std::string(patients[room_number - 1])).c_str());
+	return complete.has_value() && *complete && !story->battle_yet_to_start;
+}
+
 //interaction when E is pressed
 void PlayMode::on_interact(Interactable const &thing) {
 	if (thing.name == "patient") {
 		if (in_tutorial() && tutorial_step != TUT_TALK && tutorial_step != TUT_TALK_AGAIN) {
 			return;
 		}
-		if (soul_taken) {
+		if (patient_done()) {
 			std::cout << "This soul has already been collected." << std::endl;
 			return;
 		}
@@ -704,6 +721,16 @@ void PlayMode::on_interact(Interactable const &thing) {
 		reset_buttons();
 		Mode::set_current(dialogue);
 	} else if (thing.name == "diary") {
+		//in the tutorial the diary only opens at the step that asks for it
+		if (room_number == 0 && tutorial_step != TUT_FIND_DIARY) {
+			show_note(diary_read ? "You already read the diary." : "Talk to the patient first.");
+			return;
+		}
+		//in the other rooms the story only uses the diary before the talk with the patient
+		if (room_number != 0 && (diary_read || talked_patient)) {
+			show_note(diary_read ? "You already read the diary." : "It is too late for the diary now.");
+			return;
+		}
 		bool first_read = !diary_read;
 		diary_read = true;
 		std::cout << "You read the diary. The patient seems calmer now." << std::endl;
@@ -737,11 +764,13 @@ void PlayMode::on_interact(Interactable const &thing) {
 		std::cout << "You talked to the nurse. (TODO: tell story)" << std::endl;
 	} else if (thing.name == "exit") {
 		if (in_tutorial()) {
+			show_note("Collect the soul before you leave.");
 			return;
 		}
 		//lets just block people in until they do it
 		if (InkStory::get("final_script.bin")->battle_yet_to_start){
 			std::cout<<"The soul has not been captured yet. You can't leave."<<std::endl;
+			show_note("Collect the soul before you leave.");
 			return;
 		}
 		start_leaving(return_to);
@@ -774,6 +803,10 @@ static int room_floor_distance_below(std::vector< std::string > const &room, int
 void PlayMode::update(float elapsed) {
 	if (active_dialogue && Mode::current.get() == this) {
 		active_dialogue.reset();
+		//the tutorial has its own closing pages; the other rooms just point at the door
+		if (patient_done() && !in_tutorial()) {
+			show_note(soul_taken ? "Soul collected. Leave through the door at the bottom." : "Leave through the door at the bottom.", 5.0f);
+		}
 		// if (battle || tutorial_step == TUT_FIRST_TRY || tutorial_step == TUT_SECOND_TRY) {
 		// 	start_minigame();
 		// 	return;
@@ -820,6 +853,7 @@ void PlayMode::update(float elapsed) {
 		hover_time = hover_time - 1000.0f;
 	}
 
+	note_time = std::max(0.0f, note_time - elapsed);
 	std::string hint = tutorial_hint();
 	if (hint != "" && spotlight_alpha <= 0.0f) {
 		shown_hint = hint;
@@ -909,7 +943,12 @@ void PlayMode::update(float elapsed) {
 	nearby = -1;
 	float best_dist = 1e9f;
 	glm::vec2 player_center = player_at + glm::vec2(ReaperSize * 0.5f);
+	bool done = patient_done();
 	for (size_t i = 0; i < interactables.size(); i++) {
+		//once the patient is done there is nothing left to do here but leave, so no marker
+		if (done && (interactables[i].name == "patient" || interactables[i].name == "diary")) {
+			continue;
+		}
 		float dist = glm::length(interactables[i].pos - player_center);
 		if (dist < interactables[i].radius && dist < best_dist) {
 			best_dist = dist;
@@ -917,7 +956,7 @@ void PlayMode::update(float elapsed) {
 		}
 	}
 
-	if (interact.downs > 0 && nearby != -1) {
+	if ((interact.downs > 0 || advance.downs > 0) && nearby != -1) { //E or Space
 		on_interact(interactables[nearby]);
 	}
 

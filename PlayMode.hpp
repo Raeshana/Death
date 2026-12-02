@@ -105,6 +105,7 @@ struct PlayMode : Mode {
 	Sprites::Texture patient_dead_tex;
 	Sprites::Texture cardiogram_dead_tex;
 	Sprites::Texture twin_tex;
+	Sprites::Texture twin_dead_tex;
 
 	struct Prop {
 		Sprites::Texture tex;
@@ -186,4 +187,12 @@ struct PlayMode : Mode {
 	std::string hint_line;
 
 	bool talked_patient = false;
+
+	//nothing left to do with the patient: soul collected, or the story ended without a battle
+	bool patient_done();
+
+	//a short message in the hint box, e.g. when the diary can't be read right now:
+	std::string note;
+	float note_time = 0.0f;
+	void show_note(std::string const &text, float seconds = 2.5f) { note = text; note_time = seconds; }
 };
