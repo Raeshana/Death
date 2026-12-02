@@ -949,6 +949,10 @@ void PlayMode::update(float elapsed) {
 		if (done && (interactables[i].name == "patient" || interactables[i].name == "diary")) {
 			continue;
 		}
+		//a diary that was already read has nothing more to show
+		if (diary_read && interactables[i].name == "diary") {
+			continue;
+		}
 		float dist = glm::length(interactables[i].pos - player_center);
 		if (dist < interactables[i].radius && dist < best_dist) {
 			best_dist = dist;
