@@ -61,6 +61,7 @@ if (maek.OS === "windows") {
 } else if (maek.OS === "linux") {
 	maek.options.CPPFlags.push(
 		`-O2`, //optimize
+		`-Wno-unknown-pragmas`, //the ink headers use '#pragma region', which gcc warns about
 		//include paths for nest libraries:
 		`-I${NEST_LIBS}/SDL3/include`, `-D_THREAD_SAFE`,
 		`-I${NEST_LIBS}/glm/include`,
