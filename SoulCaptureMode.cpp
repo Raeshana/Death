@@ -179,9 +179,9 @@ void SoulCaptureMode::slice() {
 	slice_check = check;
 	slice_time = 0.0f;
 	knocked = false;
-	SoundManager::play_sfx(*SoundManager::slash_sfx);
-	if (check.hit) SoundManager::play_sfx(*SoundManager::hit_sfx);
-	else SoundManager::play_sfx(*SoundManager::miss_sfx);
+	SoundManager::play_sfx(*SoundManager::slash_sfx, 0.35f);
+	if (check.hit) SoundManager::play_sfx(*SoundManager::hit_sfx, 0.6f);
+	else SoundManager::play_sfx(*SoundManager::miss_sfx, 0.6f);
 
 	{
 		constexpr uint32_t Count = 24;
@@ -615,12 +615,17 @@ void SoulCaptureMode::draw(glm::uvec2 const &drawable_size) {
 		};
 
 		char buf[128];
-		snprintf(buf, sizeof(buf), "%s  misses %u  %.1fs", difficulty.name, misses, timer);
-		set_text(status_line, buf);
-		draw_line(status_line, glm::vec2(margin, PixelCanvas::Height - 1.2f * line_height), White);
+		//the difficulty and timer only matter when the minigame runs on its own,
+		//so in the game only the hit count shows:
+		bool playtest = !return_to;
+		if (playtest) {
+			snprintf(buf, sizeof(buf), "%s  misses %u  %.1fs", difficulty.name, misses, timer);
+			set_text(status_line, buf);
+			draw_line(status_line, glm::vec2(margin, PixelCanvas::Height - 1.2f * line_height), White);
+		}
 		snprintf(buf, sizeof(buf), "hits %u/%u", hits, HitsNeeded);
 		set_text(hits_line, buf);
-		draw_line(hits_line, glm::vec2(margin, PixelCanvas::Height - 2.4f * line_height), Green);
+		draw_line(hits_line, glm::vec2(margin, PixelCanvas::Height - (playtest ? 2.4f : 1.2f) * line_height), Green);
 		// set_text(keys_line, "playtest: keys 1-5 switch the difficulty");
 		// draw_line(keys_line, glm::vec2(margin, PixelCanvas::Height - 3.6f * line_height), glm::u8vec4(0x99, 0x99, 0xaa, 0xff));
 

@@ -22,5 +22,5 @@ struct SoundManager{
     static void play_music(Sound::Sample const &sample);
 
     // play sound on top of all others
-    static void play_sfx(Sound::Sample const &sample);
+    static void play_sfx(Sound::Sample const &sample, float volume = 1.0f);
 };
