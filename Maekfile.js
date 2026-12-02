@@ -76,8 +76,9 @@ if (maek.OS === "windows") {
 		`-Iink/inkcpp_compiler/include`
 	);
 	maek.options.LINKLibs.push(
-		//ink libraries (built from inkcpp v0.1.12 on linux, placed in ink/lib-linux):
-		`-Link/lib-linux`, `-linkcpp_compiler`, `-linkcpp`,
+		//ink libraries (built from inkcpp v0.1.12 on linux, placed in ink/lib-linux);
+		//they need symbols from each other, so let the linker go over them as a group:
+		`-Link/lib-linux`, `-Wl,--start-group`, `-linkcpp`, `-linkcpp_compiler`, `-Wl,--end-group`,
 		//linker flags for nest libraries:
 		`-L${NEST_LIBS}/SDL3/lib`, `-lSDL3`, `-lm`, `-lpthread`, `-lGL`,
 		`-L${NEST_LIBS}/libpng/lib`, `-lpng`,
