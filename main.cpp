@@ -130,10 +130,13 @@ int main(int argc, char **argv) {
 	std::shared_ptr< PlayMode > tutorial_room = std::make_shared< PlayMode >(0);
 	tutorial_room->return_to = hallway;
 	//the course's GP26 intro plays first, then the game starts in the tutorial room:
-	Mode::set_current(std::make_shared< GP26IntroMode >([tutorial_room]() {
+	auto intro = std::make_shared< GP26IntroMode >([tutorial_room]() {
 		SoundManager::play_music(*SoundManager::hospital_music);
 		Mode::set_current(tutorial_room);
-	}));
+	});
+	//the intro's sound is about twice as loud as the rest of the game, so turn it down to match:
+	if (intro->music) intro->music->set_volume(0.4f);
+	Mode::set_current(intro);
 	//------------ main loop ------------
 
 	//this inline function will be called whenever the window is resized,
