@@ -348,7 +348,9 @@ void DialogueMode::draw(glm::uvec2 const &drawable_size) {
 
 	//a little hack to make emulate the space being triggered so that the dialogue pops up
 	//without hitting it again.
-	if (dialogue_processor.curr_line.tex == 0) {
+	//not when a retreated battle is about to resume: draw() runs before update() on the frame
+	//the dialogue opens, and the fake space would close the dialogue before the battle restarts.
+	if (dialogue_processor.curr_line.tex == 0 && !resume_battle) {
 		SDL_Event space{};
 		space.type = SDL_EVENT_KEY_DOWN;
 		space.key.key = SDLK_SPACE;
