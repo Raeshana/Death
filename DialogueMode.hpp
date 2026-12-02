@@ -51,6 +51,8 @@ struct InkStory {
 	//the script hangs "# battle" on "Collection Complete", which reads as the result of the
 	//battle: that line waits here and is shown once the soul is caught (even after a retreat)
 	std::string line_after_battle;
+	//the patient whose battle is pending, so it is not resumed in another patient's room
+	std::string battle_patient;
 	// bool that controls when the script starts
 	// (the tutorial doesn't use int).
 	bool started = false;
@@ -76,6 +78,9 @@ struct InkStory {
 
 struct DialogueMode : Mode {
 	DialogueMode(std::string const &script_file);
+	//plays one knot (a diary) on its own runner with its own variables, so it can be read at
+	//any time without moving the patient's conversation or touching a battle left unfinished:
+	DialogueMode(std::string const &script_file, std::string const &diary_knot);
 	virtual ~DialogueMode();
 
 	//functions called by main loop:
@@ -146,6 +151,10 @@ struct DialogueMode : Mode {
 	//----- story stuff -----
 
 	std::shared_ptr<InkStory> ink;
+	ink::runtime::globals diary_globals;
+	ink::runtime::runner diary_runner;
+	//the runner this dialogue plays: the story's own one, or the diary's
+	ink::runtime::runner &runner() { return diary_runner ? diary_runner : ink->runner; }
 
 	// Keep track of current line
 	std::string curr_line;

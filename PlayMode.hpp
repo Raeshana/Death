@@ -186,7 +186,6 @@ struct PlayMode : Mode {
 	std::string dialogue_line;
 	std::string hint_line;
 
-	bool talked_patient = false;
 
 	//nothing left to do with the patient: soul collected, or the story ended without a battle
 	bool patient_done();

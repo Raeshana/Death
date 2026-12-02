@@ -654,6 +654,34 @@ bool PlayMode::patient_done() {
 	return complete.has_value() && *complete && !story->battle_yet_to_start;
 }
 
+//drop a battle the player retreated from: the next talk with that patient starts from the top
+static void drop_pending_battle(std::shared_ptr< InkStory > const &story) {
+	if (!story->battle_yet_to_start) return;
+	story->battle_yet_to_start = false;
+	story->line_after_battle.clear();
+
+	//ink only offers a "*" choice once, so a replayed talk would have no choices left and just end.
+	//Start the story state over and carry across what matters: who is done and which diaries were read.
+	std::vector< std::pair< std::string, bool > > keep;
+	for (const char *name : patients) {
+		for (const char *prefix : { "complete_", "diary_" }) {
+			std::string var = prefix + std::string(name);
+			auto value = story->get_var< bool >(var.c_str());
+			keep.emplace_back(var, value.has_value() && *value);
+		}
+	}
+	story->globals = story->story->new_globals();
+	story->runner = story->story->new_runner(story->globals); // also initializes the globals
+	for (auto const &[var, value] : keep) {
+		story->set_var< bool >(var.c_str(), value);
+	}
+	//the script marks the patient complete right after the battle line, but the soul wasn't caught
+	if (!story->battle_patient.empty()) {
+		story->set_var< bool >(("complete_" + story->battle_patient).c_str(), false);
+	}
+	story->started = false; //the next dialogue starts at next_patient
+}
+
 //interaction when E is pressed
 void PlayMode::on_interact(Interactable const &thing) {
 	if (thing.name == "patient") {
@@ -677,12 +705,16 @@ void PlayMode::on_interact(Interactable const &thing) {
 			return;
 		}
 
-		//block diary reading after minigame start.
-		talked_patient = true;
-
 		std::string patient = patients[room_number - 1];
 
 		std::shared_ptr< InkStory > story = InkStory::get("final_script.bin");
+		//a battle left unfinished with another patient (Esc, then walking out) is dropped,
+		//so this patient's conversation plays instead of the other patient's battle.
+		//(done first: dropping starts the story state over)
+		if (story->battle_yet_to_start && story->battle_patient != patient) {
+			drop_pending_battle(story);
+		}
+		story->battle_patient = patient;
 		if (patient != "henry") { 
 			for (const char *other : patients) {
 				story->set_var< bool >(("start_" + std::string(other)).c_str(), patient == other);
@@ -726,33 +758,28 @@ void PlayMode::on_interact(Interactable const &thing) {
 			show_note(diary_read ? "You already read the diary." : "Talk to the patient first.");
 			return;
 		}
-		//in the other rooms the story only uses the diary before the talk with the patient
-		if (room_number != 0 && (diary_read || talked_patient)) {
-			show_note(diary_read ? "You already read the diary." : "It is too late for the diary now.");
-			return;
-		}
-		bool first_read = !diary_read;
 		diary_read = true;
 		std::cout << "You read the diary. The patient seems calmer now." << std::endl;
 		if (tutorial_step == TUT_FIND_DIARY) {
 			tutorial_step = TUT_READ_DIARY;
 			tutorial_page = 0;
 		}
-
-		//diary text box.
-		//only show it before the minigame has stared
-		if (room_number == 0 || !first_read || talked_patient) {
+		//the tutorial shows its diary in the hint box
+		if (room_number == 0) {
 			return;
 		}
 		std::string patient = patients[room_number - 1];
 
 		std::shared_ptr<InkStory> story = InkStory::get("final_script.bin");
-		for (const char *other : patients) {
-			story->set_var<bool >(("start_" + std::string(other)).c_str(), patient == other);
+		//read after retreating from this patient's battle: the conversation starts over,
+		//so the choices the diary opens up can be picked this time
+		if (story->battle_yet_to_start && story->battle_patient == patient) {
+			drop_pending_battle(story);
 		}
 		story->set_var<bool>(("diary_" + patient).c_str(), true);
 
-		std::shared_ptr<DialogueMode> dialogue = std::make_shared<DialogueMode >("final_script.bin");
+		//the diary has its own knot in the script, played on its own runner
+		std::shared_ptr<DialogueMode> dialogue = std::make_shared<DialogueMode >("final_script.bin", patient + "_diary");
 		dialogue->return_to = shared_from_this();
 		active_dialogue = dialogue;
 
@@ -764,12 +791,6 @@ void PlayMode::on_interact(Interactable const &thing) {
 		std::cout << "You talked to the nurse. (TODO: tell story)" << std::endl;
 	} else if (thing.name == "exit") {
 		if (in_tutorial()) {
-			show_note("Collect the soul before you leave.");
-			return;
-		}
-		//lets just block people in until they do it
-		if (InkStory::get("final_script.bin")->battle_yet_to_start){
-			std::cout<<"The soul has not been captured yet. You can't leave."<<std::endl;
 			show_note("Collect the soul before you leave.");
 			return;
 		}

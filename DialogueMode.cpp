@@ -53,12 +53,21 @@ DialogueMode::DialogueMode(std::string const &script_file) {
 	ink->started = true;
 }
 
+DialogueMode::DialogueMode(std::string const &script_file, std::string const &diary_knot) {
+	ink = InkStory::get(script_file);
+	diary_globals = ink->story->new_globals();
+	diary_runner = ink->story->new_runner(diary_globals);
+	if (!diary_runner->move_to(diary_knot.c_str())) {
+		std::cerr << "DialogueMode: diary knot '" << diary_knot << "' not found in " << script_file << std::endl;
+	}
+}
+
 DialogueMode::~DialogueMode() {
 }
 
 //parse the tags and sets the variables for control flow. 
 void DialogueMode::process_tags() {
-	auto &thread = ink->runner;
+	auto &thread = runner();
 	for (ink::size_t i = 0; i < thread->num_tags(); ++i) {
 		std::string tag = trim(thread->get_tag(i));
 		std::cout << "tag: " << tag << std::endl;
@@ -107,7 +116,7 @@ void DialogueMode::start_battle() {
 }
 
 void DialogueMode::choose(int i) {
-	auto &thread = ink->runner;
+	auto &thread = runner();
 	if (!thread->has_choices() || i >= int(thread->num_choices())) return;
 	choices_available = false;
 	std::string picked = trim(thread->get_choice(i)->text());
@@ -146,7 +155,7 @@ void DialogueMode::highlight_choice() {
 }
 
 bool DialogueMode::handle_event(SDL_Event const &evt, glm::uvec2 const &window_size) {
-	auto &thread = ink->runner;
+	auto &thread = runner();
 
 	if (evt.type == SDL_EVENT_KEY_DOWN) {
 		if (evt.key.key == SDLK_SPACE){ // process dialogue
@@ -305,6 +314,19 @@ void DialogueMode::update(float elapsed) {
 		return;
 	}
 
+	//a little hack to make emulate the space being triggered so that the dialogue pops up
+	//without hitting it again. It sits after the battle checks above (not in draw(), which runs
+	//first on the frame the dialogue opens), so it can't close a dialogue that resumes a battle.
+	//It waits for one draw, because the text texture is made at the size of the drawable:
+	if (dialogue_processor.curr_line.tex == 0 && last_drawable_size.x > 1) {
+		SDL_Event space{};
+		space.type = SDL_EVENT_KEY_DOWN;
+		space.key.key = SDLK_SPACE;
+		space.key.repeat = false;
+		handle_event(space, last_drawable_size);
+		if (Mode::current.get() != this) return; //the dialogue closed or a battle started
+	}
+
 	// keep ghost floating
 	return_to->update(elapsed);
 
@@ -353,7 +375,7 @@ void DialogueMode::draw(glm::uvec2 const &drawable_size) {
 	dialogue_processor.curr_line.is_typing = true;
 	dialogue_processor.draw_curr_line(textbox_x_start, textbox_y_start, textbox_x_end, textbox_y_end, drawable_size);
 	//name of the speaker to be rendered at the top of the dialogue. 
-	auto speaker = ink->get_var<const char *>("speaker");
+	auto speaker = diary_runner ? diary_globals->get<const char *>("speaker") : ink->get_var<const char *>("speaker");
 	std::string name = speaker.has_value() ? std::string(*speaker) : "";
 	//the choices and the picked choice are Death's words, whoever the script set as speaker
 	if (choices_available || death_speaking) name = "Death";
@@ -380,17 +402,6 @@ void DialogueMode::draw(glm::uvec2 const &drawable_size) {
 		draw_text(name_image, tag_min + glm::vec2(6.0f * scale, 4.0f * scale), glm::vec4(1.0f, 0.85f, 0.5f, 1.0f), drawable_size);
 	}
 
-	//a little hack to make emulate the space being triggered so that the dialogue pops up
-	//without hitting it again.
-	//not when a retreated battle is about to resume: draw() runs before update() on the frame
-	//the dialogue opens, and the fake space would close the dialogue before the battle restarts.
-	if (dialogue_processor.curr_line.tex == 0 && !resume_battle) {
-		SDL_Event space{};
-		space.type = SDL_EVENT_KEY_DOWN;
-		space.key.key = SDLK_SPACE;
-		space.key.repeat = false;
-		handle_event(space, drawable_size);
-	}
 
 	// // dialogue --------------------------------------------------------------------------------------------
 	// float textbox_x_start = MARGIN;
