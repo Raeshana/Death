@@ -273,6 +273,7 @@ void TextProcessor::reset_line(glm::uvec2 const &window_size){
 
 	// other Line vars
 	curr_line.is_typing = false;
+	curr_line.skip_typing = false;
 	curr_line.char_num = 0;
 	curr_line.typing_elapsed = 0;
 
@@ -323,9 +324,10 @@ void TextProcessor::draw_curr_line(float textbox_x_start, float textbox_y_start,
 		glBindFramebuffer(GL_FRAMEBUFFER, 0);
 	}
 
-	if (curr_line.typing_elapsed > curr_line.typing_max &&
+	//one character per tick, or all of the rest when skip_typing is set:
+	while ((curr_line.typing_elapsed > curr_line.typing_max || curr_line.skip_typing) &&
 		!curr_line.characters.empty() &&
-		curr_line.char_num < curr_line.characters.size()) {
+		curr_line.char_num < int(curr_line.characters.size())) {
 
 			// fbo
 			glBindFramebuffer(GL_FRAMEBUFFER, curr_line.fbo);

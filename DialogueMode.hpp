@@ -48,6 +48,9 @@ struct InkStory {
 	bool paused = false;
 	//battle tag is read, hasnt started battle yet
 	bool battle_yet_to_start = false;
+	//the script hangs "# battle" on "Collection Complete", which reads as the result of the
+	//battle: that line waits here and is shown once the soul is caught (even after a retreat)
+	std::string line_after_battle;
 	// bool that controls when the script starts
 	// (the tutorial doesn't use int).
 	bool started = false;
@@ -128,6 +131,8 @@ struct DialogueMode : Mode {
 	void highlight_choice();
 	//close dialogue
 	void leave();
+	//the line on screen is the choice the player just picked, so Death is the one talking
+	bool death_speaking = false;
 
 	//----- battle stuff -----
 	//switch to the soul capture minigame, difficulty from the ink VAR battle_difficulty

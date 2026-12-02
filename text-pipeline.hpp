@@ -51,6 +51,7 @@ struct Line {
     int char_num = 0;
     bool is_typing = false;
     bool redraw = false; // a color changed: draw the already-typed characters again
+    bool skip_typing = false; // draw the rest of the line at once (Space while typing)
 
     GLuint tex = 0; // texture drawn to fbo
     GLuint fbo = 0; // framebuffer

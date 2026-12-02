@@ -110,10 +110,20 @@ void DialogueMode::choose(int i) {
 	auto &thread = ink->runner;
 	if (!thread->has_choices() || i >= int(thread->num_choices())) return;
 	choices_available = false;
+	std::string picked = trim(thread->get_choice(i)->text());
 
 	thread->choose(i);
 	curr_line = thread->can_continue() ? thread->getline() : "";
 	process_tags();
+	//ink repeats the picked choice as the next line, and that line is Death talking
+	death_speaking = (trim(curr_line) == picked);
+
+	if (can_battle && trim(curr_line) == "Collection Complete") {
+		can_battle = false;
+		ink->line_after_battle = curr_line;
+		start_battle();
+		return;
+	}
 
 	//handles battles right after a choice is made. 
 	if (can_battle && trim(curr_line).empty()) {
@@ -145,6 +155,12 @@ bool DialogueMode::handle_event(SDL_Event const &evt, glm::uvec2 const &window_s
 			if (evt.key.repeat) {
 				return true;
 			}
+			//the line is still typing: the first press shows all of it, the next one moves on
+			Line &shown = dialogue_processor.curr_line;
+			if (shown.char_num < int(shown.characters.size())) {
+				shown.skip_typing = true;
+				return true;
+			}
 
 			if (can_battle) {
 				can_battle = false;
@@ -165,13 +181,23 @@ bool DialogueMode::handle_event(SDL_Event const &evt, glm::uvec2 const &window_s
 
 			curr_line = ""; // restart line
 			dialogue_processor.reset_line(last_drawable_size);
-            
+			death_speaking = false;
+
 			// can the runner continue?
 			// yes - get the next line
 			// no - at choice or end
 			if ( thread->can_continue() ){
 				curr_line = thread->getline();
 				process_tags();
+
+				//"Collection Complete" reads as the result of the battle: start the battle now
+				//and show the line once the soul is caught (see update())
+				if (can_battle && trim(curr_line) == "Collection Complete") {
+					can_battle = false;
+					ink->line_after_battle = curr_line;
+					start_battle();
+					return true;
+				}
 
 				//handles if the battle tag isnt attached to text
 				if (can_battle && trim(curr_line).empty()) {
@@ -265,6 +291,12 @@ void DialogueMode::update(float elapsed) {
 		if (battle_captured) {
 			ink->battle_yet_to_start = false;
 			if (on_capture) on_capture();
+			if (!ink->line_after_battle.empty()) {
+				curr_line = ink->line_after_battle;
+				ink->line_after_battle.clear();
+				dialogue_processor.reset_line(last_drawable_size);
+				dialogue_processor.handle_curr_line(curr_line);
+			}
 		} 
 		else {
 			//retreat
@@ -323,6 +355,8 @@ void DialogueMode::draw(glm::uvec2 const &drawable_size) {
 	//name of the speaker to be rendered at the top of the dialogue. 
 	auto speaker = ink->get_var<const char *>("speaker");
 	std::string name = speaker.has_value() ? std::string(*speaker) : "";
+	//the choices and the picked choice are Death's words, whoever the script set as speaker
+	if (choices_available || death_speaking) name = "Death";
 	if (!name.empty() && name != "Someone" && !dialogue_processor.curr_line.characters.empty()) {
 		uint32_t pixels = uint32_t(9.0f * scale);
 		bool new_font = !name_font || name_font->pixel_size != pixels;
