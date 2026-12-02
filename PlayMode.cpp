@@ -29,9 +29,9 @@ static void draw_floor_shadow(Sprites &sprites, float center_x, float floor_y, f
 //room maps
 static const char *ROOM_MAP_0[MapHeight] = {
 	"################################",
-	"###==###########################",
-	"###==###########################",
-	"#..X...........................#",
+	"################################",
+	"################################",
+	"#..............................#",
 	"#..............................#",
 	"#...........IIBBBBCC...........#",
 	"#...........IIBBBBCC...........#",
@@ -56,8 +56,8 @@ static const char *ROOM_MAP_0[MapHeight] = {
 	"#..............................#",
 	"#..............................#",
 	"#..............................#",
-	"#..............................#",
-	"################################",
+	"#..............X...............#",
+	"###############==###############",
 };
 
 static const char *ROOM_MAP_1[MapHeight] = {
@@ -260,7 +260,7 @@ static const std::string EXPLAIN_LINES[ExplainPageCount][2] = {
 static const int FinishPageCount = 2;
 static const std::string FINISH_LINES[FinishPageCount][2] = {
 	{"Your first soul. Well done.", "The rest of the ward is waiting."},
-	{"Leave through the door at the top", "when you are ready."},
+	{"Leave through the door at the bottom", "when you are ready."},
 };
 
 //all rooms

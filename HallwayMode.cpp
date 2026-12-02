@@ -404,9 +404,6 @@ void HallwayMode::draw(glm::uvec2 const &drawable_size) {
 		sprites.draw(sprites.white, bl, glm::vec2(16.0f, 1.0f), frame_color);
 	}
 
-	//the tutorial room is behind the bottom end of the corridor, where the player comes in:
-	sprites.draw(sprites.white, glm::vec2(120.0f, 0.0f), glm::vec2(16.0f, 8.0f), glm::vec4(0x40 / 255.0f, 0x48 / 255.0f, 0x50 / 255.0f, 1.0f));
-
 	glm::vec2 door_lights[5] = {
 		glm::vec2(32.0f, 168.0f),
 		glm::vec2(80.0f, 168.0f),
