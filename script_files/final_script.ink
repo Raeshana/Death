@@ -69,6 +69,58 @@ VAR battle_difficulty = 3
 }
 -> DONE
 
+// DIARIES: the game plays these on their own when the diary on the desk is read,
+// so a diary can be read at any time without moving the patient's conversation.
+=== abigail_diary ===
+    ~ speaker = "Notebook"
+    DIARY CONTENTS:
+    This hurts!
+    -> DONE
+
+=== sherry_diary ===
+    ~ speaker = "Notebook"
+    DIARY CONTENTS:
+    I have fought a good fight, 
+    I have finished my course, 
+    I have kept the faith:
+    henceforth there is laid up for me a crown of righteousness, 
+    which the Lord, the righteous judge, 
+    shall give me at that day: 
+    and not to me only, 
+    but unto all them also that love his appearing.
+    \-- 2 Timothy 4:7-8.
+    Every day I grow more weary. 
+    It may be time for this ol' Sherry to join the rest of my friends.
+    -> DONE
+
+=== keith_diary ===
+    ~ speaker = "Notebook"
+    DIARY CONTENTS: 
+    "finally an escape from my suffering
+    an excuse from everything in my life
+    if im here then everyone will be fine if i do nothing
+    i dont need to worry
+    i just wnat to sleep foreever
+    i can finally rest
+    im done 
+    im done im doneimdoneimdone 
+    imdoneimdoneimdoneiwanttodisappear
+    its time to disappear"
+    -> DONE
+
+=== david_diary ===
+    ~ speaker = "Notebook"
+    DIARY CONTENTS:
+    I knew I shouldnt have drank and drove.
+    I deserve this.
+    -> DONE
+
+=== twins_diary ===
+    ~ speaker = "Notebook"
+    DIARY CONTENTS:
+    \-- The diary is empty \--
+    -> DONE
+
 === next_patient ===
 { 
     - start_abigail && not complete_abigail:
@@ -86,12 +138,6 @@ VAR battle_difficulty = 3
 
 === abigail ===
     ~ battle_difficulty = 3
-    ~ speaker = "Notebook"
-
-    { diary_abigail:
-        DIARY CONTENTS:
-        This hurts! # pause
-    }
     ~ speaker = "Abigail"
 
     * "It is time." 
@@ -103,22 +149,6 @@ VAR battle_difficulty = 3
     
 === sherry ===
     ~ battle_difficulty = 4
-    ~ speaker = "Notebook"
-
-    { diary_sherry: 
-        DIARY CONTENTS:
-        I have fought a good fight, 
-        I have finished my course, 
-        I have kept the faith:
-        henceforth there is laid up for me a crown of righteousness, 
-        which the Lord, the righteous judge, 
-        shall give me at that day: 
-        and not to me only, 
-        but unto all them also that love his appearing.
-        \-- 2 Timothy 4:7-8.
-        Every day I grow more weary. 
-        It may be time for this ol' Sherry to join the rest of my friends. # pause
-    }
     ~ speaker = "Sherry"
 
     * "It is time." 
@@ -161,22 +191,8 @@ VAR battle_difficulty = 3
 
 === keith ===
     ~ battle_difficulty = 1
-    ~ speaker = "Notebook"
-
     { diary_keith:
         ~ battle_difficulty = 1
-        DIARY CONTENTS: 
-        "finally an escape from my suffering
-        an excuse from everything in my life
-        if im here then everyone will be fine if i do nothing
-        i dont need to worry
-        i just wnat to sleep foreever
-        i can finally rest
-        im done 
-        im done im doneimdoneimdone 
-        imdoneimdoneimdoneiwanttodisappear
-        its time to disappear" # pause
-        
     }
     ~ speaker = "Keith"
 
@@ -214,13 +230,6 @@ VAR battle_difficulty = 3
 
 === david ===
     ~ battle_difficulty = 2
-    ~ speaker = "Notebook"
-
-    { diary_david: 
-       DIARY CONTENTS:
-       I knew I shouldnt have drank and drove.
-       I deserve this. # pause
-    }
     ~ speaker = "David"
 
     * "It is time." 
@@ -270,11 +279,6 @@ VAR battle_difficulty = 3
 
 === twins ===
     ~ battle_difficulty = 3
-    ~ speaker = "Notebook"
-    { diary_twins: 
-        DIARY CONTENTS:
-        \-- The diary is empty \-- # pause
-    }
     
     * "It is time." 
     ~ speaker = "Luca"
