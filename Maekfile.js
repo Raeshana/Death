@@ -175,6 +175,7 @@ const game_names = [
 	maek.CPP('load_wav.cpp'),
 	maek.CPP('load_opus.cpp'),
 	maek.CPP('HallwayMode.cpp'),
+	maek.CPP('GP26IntroMode.cpp'),
 ];
 
 const common_names = [

@@ -30,6 +30,7 @@
 #include "HallwayMode.hpp"
 #include "PlayMode.hpp"
 #include "SoundManager.hpp"
+#include "GP26IntroMode.hpp"
 
 
 #ifdef _WIN32
@@ -123,13 +124,16 @@ int main(int argc, char **argv) {
 	std::cout << "Hospital music loaded: "
           << static_cast<bool>(SoundManager::hospital_music)
           << std::endl;
-	SoundManager::play_music(*SoundManager::hospital_music);
 
 	//------------ create game mode + make current --------------
 	std::shared_ptr< HallwayMode > hallway = std::make_shared< HallwayMode >();
 	std::shared_ptr< PlayMode > tutorial_room = std::make_shared< PlayMode >(0);
 	tutorial_room->return_to = hallway;
-	Mode::set_current(tutorial_room);
+	//the course's GP26 intro plays first, then the game starts in the tutorial room:
+	Mode::set_current(std::make_shared< GP26IntroMode >([tutorial_room]() {
+		SoundManager::play_music(*SoundManager::hospital_music);
+		Mode::set_current(tutorial_room);
+	}));
 	//------------ main loop ------------
 
 	//this inline function will be called whenever the window is resized,
