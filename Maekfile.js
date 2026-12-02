@@ -69,9 +69,14 @@ if (maek.OS === "windows") {
 		`-I${NEST_LIBS}/libopus/include`,
 		`-I${NEST_LIBS}/libogg/include`,
 		`-I${NEST_LIBS}/harfbuzz/include`,
-		`-I${NEST_LIBS}/freetype/include`
+		`-I${NEST_LIBS}/freetype/include`,
+		//include paths for ink (same as the windows build):
+		`-Iink/include`,
+		`-Iink/inkcpp_compiler/include`
 	);
 	maek.options.LINKLibs.push(
+		//ink libraries (built from inkcpp v0.1.12 on linux, placed in ink/lib-linux):
+		`-Link/lib-linux`, `-linkcpp_compiler`, `-linkcpp`,
 		//linker flags for nest libraries:
 		`-L${NEST_LIBS}/SDL3/lib`, `-lSDL3`, `-lm`, `-lpthread`, `-lGL`,
 		`-L${NEST_LIBS}/libpng/lib`, `-lpng`,
