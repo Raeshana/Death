@@ -127,13 +127,6 @@ void DialogueMode::choose(int i) {
 	//ink repeats the picked choice as the next line, and that line is Death talking
 	death_speaking = (trim(curr_line) == picked);
 
-	if (can_battle && trim(curr_line) == "Collection Complete") {
-		can_battle = false;
-		ink->line_after_battle = curr_line;
-		start_battle();
-		return;
-	}
-
 	//handles battles right after a choice is made. 
 	if (can_battle && trim(curr_line).empty()) {
 		can_battle = false;
@@ -198,15 +191,6 @@ bool DialogueMode::handle_event(SDL_Event const &evt, glm::uvec2 const &window_s
 			if ( thread->can_continue() ){
 				curr_line = thread->getline();
 				process_tags();
-
-				//"Collection Complete" reads as the result of the battle: start the battle now
-				//and show the line once the soul is caught (see update())
-				if (can_battle && trim(curr_line) == "Collection Complete") {
-					can_battle = false;
-					ink->line_after_battle = curr_line;
-					start_battle();
-					return true;
-				}
 
 				//handles if the battle tag isnt attached to text
 				if (can_battle && trim(curr_line).empty()) {
@@ -300,12 +284,6 @@ void DialogueMode::update(float elapsed) {
 		if (battle_captured) {
 			ink->battle_yet_to_start = false;
 			if (on_capture) on_capture();
-			if (!ink->line_after_battle.empty()) {
-				curr_line = ink->line_after_battle;
-				ink->line_after_battle.clear();
-				dialogue_processor.reset_line(last_drawable_size);
-				dialogue_processor.handle_curr_line(curr_line);
-			}
 		} 
 		else {
 			//retreat

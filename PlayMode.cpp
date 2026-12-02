@@ -658,7 +658,6 @@ bool PlayMode::patient_done() {
 static void drop_pending_battle(std::shared_ptr< InkStory > const &story) {
 	if (!story->battle_yet_to_start) return;
 	story->battle_yet_to_start = false;
-	story->line_after_battle.clear();
 
 	//ink only offers a "*" choice once, so a replayed talk would have no choices left and just end.
 	//Start the story state over and carry across what matters: who is done and which diaries were read.

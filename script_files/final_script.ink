@@ -185,7 +185,8 @@ VAR battle_difficulty = 3
         -> fight
     
     = fight
-        Collection Complete # battle
+        "..." # battle
+        Collection Complete
         ~ complete_sherry = true
         -> home
 
@@ -214,7 +215,8 @@ VAR battle_difficulty = 3
     * "I can't reap you." 
         -> reject
     = fight 
-        - Collection Complete # battle
+        - "..." # battle
+        Collection Complete
         ~ complete_keith = true
         -> home
 
@@ -272,7 +274,8 @@ VAR battle_difficulty = 3
         -> fight
     
     = fight
-         Collection Complete # battle
+         "..." # battle
+         Collection Complete
         ~ complete_david = true
         -> home
     
@@ -415,7 +418,8 @@ VAR battle_difficulty = 3
         
     
     = fight
-        Collection Complete # battle
+        "..." # battle
+        Collection Complete
         ~ complete_twins = true
         -> home
 

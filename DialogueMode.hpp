@@ -48,9 +48,6 @@ struct InkStory {
 	bool paused = false;
 	//battle tag is read, hasnt started battle yet
 	bool battle_yet_to_start = false;
-	//the script hangs "# battle" on "Collection Complete", which reads as the result of the
-	//battle: that line waits here and is shown once the soul is caught (even after a retreat)
-	std::string line_after_battle;
 	//the patient whose battle is pending, so it is not resumed in another patient's room
 	std::string battle_patient;
 	// bool that controls when the script starts
