@@ -354,7 +354,9 @@ void SoulCaptureMode::update(float elapsed) {
 			}
 		}
 	}
-	if (pause_left == 0.0f) move_clock += elapsed;
+	//a pause only means something for the pauses mechanic: when the soul starts resisting in the
+	//middle of a pause, the pause never runs out, and the soul would freeze for good
+	if (difficulty.mechanic != Mechanic::Pauses || pause_left == 0.0f) move_clock += elapsed;
 
 	if (difficulty.mechanic == Mechanic::Flees && !captured && !move_pending) {
 		glm::vec2 from = soul_center - scythe_at;
